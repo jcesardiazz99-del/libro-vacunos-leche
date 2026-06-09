@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz de Razas Bovinas</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #0d2818; color: #e8f5e9; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+    .card { background: #1b4332; border-radius: 16px; padding: 2rem; max-width: 620px; width: 100%; box-shadow: 0 8px 40px rgba(0,0,0,0.4); }
+    /* PANTALLA INICIO */
+    #pantalla-inicio { text-align: center; }
+    #pantalla-inicio h1 { font-size: 2rem; color: #52b788; margin-bottom: 0.5rem; }
+    #pantalla-inicio p { color: #95d5b2; margin-bottom: 2rem; line-height: 1.6; }
+    .emoji-vaca { font-size: 4rem; margin-bottom: 1rem; display: block; }
+    .modos { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+    .modo-btn { padding: 1rem; background: #2d6a4f; border: 2px solid #40916c; border-radius: 10px; color: #d8f3dc; cursor: pointer; font-size: 0.9rem; transition: all 0.2s; text-align: center; }
+    .modo-btn:hover, .modo-btn.activo { background: #40916c; border-color: #52b788; color: white; }
+    .modo-btn strong { display: block; font-size: 1rem; margin-bottom: 0.3rem; }
+    /* QUIZ */
+    #pantalla-quiz { display: none; }
+    .progreso-bar { background: #2d6a4f; border-radius: 10px; height: 8px; margin-bottom: 1.5rem; }
+    .progreso-fill { height: 100%; background: #52b788; border-radius: 10px; transition: width 0.4s; }
+    .meta { display: flex; justify-content: space-between; color: #95d5b2; font-size: 0.85rem; margin-bottom: 1.5rem; }
+    .puntaje { font-weight: 700; color: #52b788; }
+    .animal-display { background: #0d2818; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; text-align: center; min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .animal-emoji { font-size: 5rem; margin-bottom: 0.5rem; line-height: 1; }
+    .pistas { margin-top: 0.8rem; }
+    .pista { background: #1b4332; border: 1px solid #2d6a4f; border-radius: 8px; padding: 0.5rem 0.8rem; margin: 0.3rem 0; font-size: 0.9rem; color: #b7e4c7; display: none; }
+    .pista.visible { display: block; }
+    .pregunta { font-size: 1.15rem; font-weight: 600; color: #d8f3dc; margin-bottom: 1.2rem; text-align: center; }
+    .opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; margin-bottom: 1.2rem; }
+    .opcion-btn { padding: 0.85rem; background: #2d6a4f; border: 2px solid #40916c; border-radius: 10px; color: #d8f3dc; cursor: pointer; font-size: 0.95rem; transition: all 0.2s; text-align: center; }
+    .opcion-btn:hover:not(:disabled) { background: #40916c; transform: translateY(-1px); }
+    .opcion-btn.correcta { background: #1b7a2e; border-color: #52b788; color: white; font-weight: 700; }
+    .opcion-btn.incorrecta { background: #7a1b1b; border-color: #e63946; color: white; }
+    .opcion-btn:disabled { cursor: not-allowed; }
+    .feedback { text-align: center; padding: 0.8rem; border-radius: 8px; margin-bottom: 1rem; font-size: 1rem; font-weight: 600; display: none; }
+    .feedback.correcto { background: #1b7a2e44; color: #52b788; display: block; }
+    .feedback.incorrecto { background: #7a1b1b44; color: #e63946; display: block; }
+    .dato-extra { background: #0d2818; border-left: 3px solid #52b788; padding: 0.7rem 1rem; border-radius: 0 8px 8px 0; font-size: 0.88rem; color: #95d5b2; margin-bottom: 1rem; display: none; }
+    .dato-extra.visible { display: block; }
+    .btn-pista { background: transparent; border: 1px dashed #40916c; color: #95d5b2; padding: 0.4rem 0.9rem; border-radius: 20px; cursor: pointer; font-size: 0.82rem; margin-bottom: 1rem; }
+    .btn-pista:hover { background: #2d6a4f; }
+    .controles { display: flex; justify-content: space-between; align-items: center; }
+    .btn-siguiente { padding: 0.7rem 1.5rem; background: #52b788; color: #0d2818; font-weight: 700; border: none; border-radius: 8px; cursor: pointer; font-size: 0.95rem; display: none; }
+    .btn-siguiente:hover { background: #74c69d; }
+    /* RESULTADO */
+    #pantalla-resultado { display: none; text-align: center; }
+    .resultado-emoji { font-size: 4rem; margin-bottom: 1rem; display: block; }
+    .resultado-score { font-size: 3rem; font-weight: 700; color: #52b788; margin-bottom: 0.5rem; }
+    .resultado-msg { color: #95d5b2; font-size: 1.1rem; margin-bottom: 1.5rem; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8rem; margin-bottom: 1.5rem; }
+    .stat { background: #0d2818; border-radius: 10px; padding: 1rem; }
+    .stat-num { font-size: 1.5rem; font-weight: 700; color: #52b788; }
+    .stat-label { font-size: 0.8rem; color: #74c69d; }
+    .btn-reiniciar { padding: 0.8rem 2rem; background: #52b788; color: #0d2818; font-weight: 700; border: none; border-radius: 8px; cursor: pointer; font-size: 1rem; }
+    .btn-reiniciar:hover { background: #74c69d; }
+    /* Botón inicio */
+    .btn-inicio { padding: 0.9rem 2.5rem; background: #52b788; color: #0d2818; font-weight: 700; border: none; border-radius: 10px; cursor: pointer; font-size: 1.05rem; }
+    .btn-inicio:hover { background: #74c69d; }
+    @media (max-width: 480px) { .opciones { grid-template-columns: 1fr; } .modos { grid-template-columns: 1fr; } .stats { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="card">
+
+    <!-- PANTALLA INICIO -->
+    <div id="pantalla-inicio">
+      <span class="emoji-vaca">🐄</span>
+      <h1>Quiz de Razas Bovinas</h1>
+      <p>Pon a prueba tu conocimiento sobre las principales razas bovinas del mundo. Recibe pistas, aprende datos curiosos y mejora tu puntaje.</p>
+      <div class="modos">
+        <div class="modo-btn activo" onclick="seleccionarModo('lecheras')" id="modo-lecheras">
+          <strong>🥛 Lecheras</strong>Solo razas de producción láctea
+        </div>
+        <div class="modo-btn" onclick="seleccionarModo('carne')" id="modo-carne">
+          <strong>🥩 Carne</strong>Solo razas de producción cárnica
+        </div>
+        <div class="modo-btn" onclick="seleccionarModo('mixto')" id="modo-mixto">
+          <strong>🌟 Mixto</strong>Todas las razas combinadas
+        </div>
+        <div class="modo-btn" onclick="seleccionarModo('experto')" id="modo-experto">
+          <strong>🎓 Experto</strong>Sin pistas disponibles
+        </div>
+      </div>
+      <button class="btn-inicio" onclick="iniciarQuiz()">Comenzar quiz</button>
+    </div>
+
+    <!-- PANTALLA QUIZ -->
+    <div id="pantalla-quiz">
+      <div class="progreso-bar"><div class="progreso-fill" id="progreso-fill"></div></div>
+      <div class="meta">
+        <span id="contador">Pregunta 1 de 10</span>
+        <span class="puntaje" id="puntaje-display">Puntaje: 0</span>
+      </div>
+      <div class="animal-display">
+        <div class="animal-emoji" id="animal-emoji">🐄</div>
+        <div class="pistas" id="pistas-container"></div>
+      </div>
+      <p class="pregunta" id="pregunta-texto"></p>
+      <div class="opciones" id="opciones-container"></div>
+      <div class="feedback" id="feedback"></div>
+      <div class="dato-extra" id="dato-extra"></div>
+      <div class="controles">
+        <button class="btn-pista" id="btn-pista" onclick="mostrarPista()">💡 Ver pista</button>
+        <button class="btn-siguiente" id="btn-siguiente" onclick="siguientePregunta()">Siguiente →</button>
+      </div>
+    </div>
+
+    <!-- PANTALLA RESULTADO -->
+    <div id="pantalla-resultado">
+      <span class="resultado-emoji" id="resultado-emoji">🏆</span>
+      <div class="resultado-score" id="resultado-score"></div>
+      <p class="resultado-msg" id="resultado-msg"></p>
+      <div class="stats">
+        <div class="stat"><div class="stat-num" id="stat-correctas">0</div><div class="stat-label">Correctas</div></div>
+        <div class="stat"><div class="stat-num" id="stat-incorrectas">0</div><div class="stat-label">Incorrectas</div></div>
+        <div class="stat"><div class="stat-num" id="stat-pistas">0</div><div class="stat-label">Pistas usadas</div></div>
+      </div>
+      <button class="btn-reiniciar" onclick="reiniciar()">Jugar de nuevo</button>
+    </div>
+
+  </div>
+
+  <script>
+    const PREGUNTAS_BANCO = [
+      {
+        categoria: "lecheras",
+        emoji: "🖤🤍",
+        pregunta: "¿Qué raza lechera es la más producida en el mundo y se reconoce por su pelaje negro y blanco?",
+        respuesta: "Holstein",
+        opciones: ["Jersey", "Holstein", "Ayrshire", "Guernsey"],
+        pistas: ["Es la raza más grande entre las lecheras principales", "Produce entre 8.000 y 12.000 litros por lactancia", "Originaria de los Países Bajos"],
+        dato: "La Holstein puede producir hasta 12.000 litros de leche por lactancia, convirtiéndola en la campeona mundial de producción láctea."
+      },
+      {
+        categoria: "lecheras",
+        emoji: "🟡🤍",
+        pregunta: "¿Qué raza pequeña produce la leche con mayor contenido de grasa (hasta 5,5%) entre las lecheras?",
+        respuesta: "Jersey",
+        opciones: ["Holstein", "Pardo Suizo", "Jersey", "Simmental"],
+        pistas: ["Es la raza lechera más pequeña", "Su capa es leonada o castaña", "Originaria de una isla del Canal de la Mancha"],
+        dato: "La leche de Jersey tiene hasta 5,5% de grasa, ideal para fabricar mantequilla y quesos artesanales de alta calidad."
+      },
+      {
+        categoria: "lecheras",
+        emoji: "🟫",
+        pregunta: "¿Qué raza alpina, considerada una de las más antiguas del mundo, tiene aptitud de doble propósito y capa parda uniforme?",
+        respuesta: "Pardo Suizo",
+        opciones: ["Simmental", "Pardo Suizo", "Ayrshire", "Charolais"],
+        pistas: ["Originaria de los Alpes", "Tiene más de 4.000 años de historia", "Su leche es ideal para fabricar quesos duros como el Gruyère"],
+        dato: "El Pardo Suizo es una de las razas bovinas más antiguas del mundo, con evidencias de su existencia hace más de 4.000 años en los Alpes suizos."
+      },
+      {
+        categoria: "lecheras",
+        emoji: "🔴🤍",
+        pregunta: "¿Qué raza escocesa de pelaje rojo y blanco es conocida por su longevidad productiva superior?",
+        respuesta: "Ayrshire",
+        opciones: ["Hereford", "Guernsey", "Ayrshire", "Simmental"],
+        pistas: ["Originaria del condado de Ayr en Escocia", "Su pelaje tiene manchas rojas y blancas irregulares", "Muy popular en países nórdicos"],
+        dato: "El Ayrshire es famosa por su longevidad: mantiene una producción eficiente durante más años que la mayoría de las razas lecheras."
+      },
+      {
+        categoria: "lecheras",
+        emoji: "✨🥛",
+        pregunta: "¿Qué raza produce leche de color dorado por su alto contenido de betacarotenos?",
+        respuesta: "Guernsey",
+        opciones: ["Guernsey", "Jersey", "Ayrshire", "Pardo Suizo"],
+        pistas: ["Originaria de una isla del Canal de la Mancha (no Jersey)", "Su hocico es de color rosado", "Conocida como la raza de 'eficiencia áurea'"],
+        dato: "La leche Guernsey tiene un color dorado natural por su alto contenido de beta-caroteno (vitamina A), lo que la hace muy apreciada para quesos artesanales."
+      },
+      {
+        categoria: "carne",
+        emoji: "🔴🤍",
+        pregunta: "¿Qué raza de carne inglesa se reconoce por su cara, pecho y patas blancas sobre cuerpo rojo?",
+        respuesta: "Hereford",
+        opciones: ["Angus", "Charolais", "Brahman", "Hereford"],
+        pistas: ["Originaria del condado de Hereford en Inglaterra", "Fue la primera raza de carne con herd book (libro genealógico)", "Muy popular en Argentina y Uruguay"],
+        dato: "El Hereford fue la primera raza de carne en desarrollar un libro genealógico (herd book), allá por el año 1846."
+      },
+      {
+        categoria: "carne",
+        emoji: "⬛",
+        pregunta: "¿Qué raza escocesa negra, naturalmente mocha (sin cuernos), es mundialmente conocida por la calidad de su carne marmoleada?",
+        respuesta: "Angus",
+        opciones: ["Angus", "Hereford", "Simmental", "Brahman"],
+        pistas: ["Originaria del noreste de Escocia", "No tiene cuernos por genética, no por descorne", "La marca 'Certified ___ Beef' es famosa en EE.UU."],
+        dato: "El Black Angus es genéticamente 'polled' (sin cuernos). La marca Certified Angus Beef es una de las etiquetas premium más reconocidas del mundo."
+      },
+      {
+        categoria: "carne",
+        emoji: "⬜",
+        pregunta: "¿Qué raza francesa de gran tamaño y pelaje blanco cremoso es la más exportada de Francia para producción de carne?",
+        respuesta: "Charolais",
+        opciones: ["Simmental", "Charolais", "Brahman", "Hereford"],
+        pistas: ["Originaria de la región de Borgoña, Francia", "Los machos pueden superar los 1.300 kg", "Muy utilizada en cruzamientos para mejorar la musculatura"],
+        dato: "El Charolais es la raza de carne más exportada de Francia. Su gran musculatura la hace ideal para cruzamientos con otras razas en todo el mundo."
+      },
+      {
+        categoria: "carne",
+        emoji: "🐪🐄",
+        pregunta: "¿Qué raza desarrollada en EE.UU. a partir de cebúes indios es la más resistente al calor y parásitos externos?",
+        respuesta: "Brahman",
+        opciones: ["Angus", "Simmental", "Brahman", "Charolais"],
+        pistas: ["Tiene una joroba característica en el dorso", "Sus orejas son largas y caídas", "Es la base genética del Brangus (cruce con Angus)"],
+        dato: "El Brahman fue desarrollado en EE.UU. cruzando razas indias (Gir, Nelore, Guzerá). Su resistencia al calor y garrapatas lo hace ideal para el trópico."
+      },
+      {
+        categoria: "mixto",
+        emoji: "🔴🤍🥛",
+        pregunta: "¿Qué raza de doble propósito, originaria de Suiza, es la segunda más numerosa del mundo y tiene capa roja y blanca?",
+        respuesta: "Simmental",
+        opciones: ["Ayrshire", "Hereford", "Simmental", "Pardo Suizo"],
+        pistas: ["En Alemania se llama Fleckvieh", "Los machos adultos superan los 1.000 kg", "Originaria del Valle del Simme en Suiza"],
+        dato: "El Simmental (Fleckvieh en Alemania) es la segunda raza bovina más numerosa del mundo. En Europa Central está muy seleccionada para producción lechera."
+      },
+      {
+        categoria: "mixto",
+        emoji: "🥛🏆",
+        pregunta: "¿Cuál de estas razas produce la mayor cantidad de litros de leche por lactancia?",
+        respuesta: "Holstein",
+        opciones: ["Jersey", "Pardo Suizo", "Holstein", "Guernsey"],
+        pistas: ["Es la raza más grande entre las lecheras", "Su pelaje es negro y blanco", "Es la raza más difundida en tambos de todo el mundo"],
+        dato: "La Holstein puede producir hasta 12.000 litros por lactancia en condiciones óptimas, muy por encima del promedio de otras razas lecheras."
+      },
+      {
+        categoria: "mixto",
+        emoji: "🗺️",
+        pregunta: "¿Qué raza lechera es originaria de una isla del Canal de la Mancha entre Francia e Inglaterra?",
+        respuesta: "Jersey",
+        opciones: ["Ayrshire", "Jersey", "Guernsey", "Ambas Jersey y Guernsey"],
+        pistas: ["Existen dos razas de ese origen (Jersey y Guernsey)", "Esta es la más pequeña de las dos", "Su nombre coincide exactamente con el nombre de la isla"],
+        dato: "Tanto la Jersey como la Guernsey son de islas del Canal de la Mancha. Históricamente se prohibía exportar animales de las islas para proteger la pureza racial."
+      }
+    ];
+
+    let modoActual = 'lecheras';
+    let preguntasPartida = [];
+    let preguntaActual = 0;
+    let puntaje = 0;
+    let pistasMostradas = 0;
+    let pistasTotales = 0;
+    let correctas = 0;
+    let incorrectas = 0;
+    let respondido = false;
+    let pistaIdx = 0;
+
+    function seleccionarModo(modo) {
+      modoActual = modo;
+      document.querySelectorAll('.modo-btn').forEach(b => b.classList.remove('activo'));
+      document.getElementById('modo-' + modo).classList.add('activo');
+    }
+
+    function iniciarQuiz() {
+      let banco = PREGUNTAS_BANCO;
+      if (modoActual === 'lecheras') banco = PREGUNTAS_BANCO.filter(p => p.categoria === 'lecheras');
+      else if (modoActual === 'carne') banco = PREGUNTAS_BANCO.filter(p => p.categoria === 'carne');
+
+      preguntasPartida = shuffle([...banco]).slice(0, Math.min(8, banco.length));
+      preguntaActual = 0; puntaje = 0; pistasTotales = 0; correctas = 0; incorrectas = 0;
+
+      document.getElementById('pantalla-inicio').style.display = 'none';
+      document.getElementById('pantalla-quiz').style.display = 'block';
+      mostrarPregunta();
+    }
+
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function mostrarPregunta() {
+      const q = preguntasPartida[preguntaActual];
+      const total = preguntasPartida.length;
+      respondido = false; pistaIdx = 0; pistasMostradas = 0;
+
+      document.getElementById('progreso-fill').style.width = ((preguntaActual / total) * 100) + '%';
+      document.getElementById('contador').textContent = `Pregunta ${preguntaActual + 1} de ${total}`;
+      document.getElementById('puntaje-display').textContent = `Puntaje: ${puntaje}`;
+      document.getElementById('animal-emoji').textContent = q.emoji;
+      document.getElementById('pregunta-texto').textContent = q.pregunta;
+      document.getElementById('feedback').className = 'feedback';
+      document.getElementById('feedback').textContent = '';
+      document.getElementById('dato-extra').className = 'dato-extra';
+      document.getElementById('btn-siguiente').style.display = 'none';
+      document.getElementById('btn-pista').style.display = modoActual === 'experto' ? 'none' : 'inline-block';
+      document.getElementById('btn-pista').textContent = '💡 Ver pista';
+      document.getElementById('btn-pista').disabled = false;
+
+      const pistasContainer = document.getElementById('pistas-container');
+      pistasContainer.innerHTML = q.pistas.map(p => `<div class="pista">${p}</div>`).join('');
+
+      const opcionesContainer = document.getElementById('opciones-container');
+      const opcionesAleatorias = shuffle([...q.opciones]);
+      opcionesContainer.innerHTML = opcionesAleatorias.map(op =>
+        `<button class="opcion-btn" onclick="responder('${op}')">${op}</button>`
+      ).join('');
+    }
+
+    function mostrarPista() {
+      const q = preguntasPartida[preguntaActual];
+      if (pistaIdx >= q.pistas.length) return;
+      const pistas = document.querySelectorAll('.pista');
+      if (pistas[pistaIdx]) pistas[pistaIdx].classList.add('visible');
+      pistaIdx++;
+      pistasTotales++;
+      if (pistaIdx >= q.pistas.length) {
+        document.getElementById('btn-pista').disabled = true;
+        document.getElementById('btn-pista').textContent = 'Sin más pistas';
+      }
+    }
+
+    function responder(opcion) {
+      if (respondido) return;
+      respondido = true;
+      const q = preguntasPartida[preguntaActual];
+      const esCorrecta = opcion === q.respuesta;
+      const puntosGanados = esCorrecta ? Math.max(10 - pistaIdx * 3, 1) : 0;
+
+      document.querySelectorAll('.opcion-btn').forEach(btn => {
+        btn.disabled = true;
+        if (btn.textContent === q.respuesta) btn.classList.add('correcta');
+        else if (btn.textContent === opcion && !esCorrecta) btn.classList.add('incorrecta');
+      });
+
+      const fb = document.getElementById('feedback');
+      if (esCorrecta) {
+        puntaje += puntosGanados;
+        correctas++;
+        fb.textContent = `¡Correcto! +${puntosGanados} puntos`;
+        fb.className = 'feedback correcto';
+      } else {
+        incorrectas++;
+        fb.textContent = `Incorrecto. La respuesta era: ${q.respuesta}`;
+        fb.className = 'feedback incorrecto';
+      }
+
+      document.getElementById('puntaje-display').textContent = `Puntaje: ${puntaje}`;
+      document.getElementById('dato-extra').textContent = '📚 ' + q.dato;
+      document.getElementById('dato-extra').classList.add('visible');
+      document.getElementById('btn-siguiente').style.display = 'block';
+      document.getElementById('btn-pista').disabled = true;
+    }
+
+    function siguientePregunta() {
+      preguntaActual++;
+      if (preguntaActual >= preguntasPartida.length) mostrarResultado();
+      else mostrarPregunta();
+    }
+
+    function mostrarResultado() {
+      document.getElementById('pantalla-quiz').style.display = 'none';
+      document.getElementById('pantalla-resultado').style.display = 'block';
+      const total = preguntasPartida.length;
+      const porcentaje = Math.round((correctas / total) * 100);
+
+      let emoji, msg;
+      if (porcentaje >= 90) { emoji = '🏆'; msg = '¡Excelente! Eres un experto en razas bovinas.'; }
+      else if (porcentaje >= 70) { emoji = '🌟'; msg = '¡Muy bien! Tienes un gran conocimiento.'; }
+      else if (porcentaje >= 50) { emoji = '📚'; msg = 'Bien encaminado. ¡Sigue estudiando!'; }
+      else { emoji = '🐄'; msg = 'Las vacas te esperan con paciencia. ¡Vuelve a intentarlo!'; }
+
+      document.getElementById('resultado-emoji').textContent = emoji;
+      document.getElementById('resultado-score').textContent = puntaje + ' pts';
+      document.getElementById('resultado-msg').textContent = msg;
+      document.getElementById('stat-correctas').textContent = correctas;
+      document.getElementById('stat-incorrectas').textContent = incorrectas;
+      document.getElementById('stat-pistas').textContent = pistasTotales;
+    }
+
+    function reiniciar() {
+      document.getElementById('pantalla-resultado').style.display = 'none';
+      document.getElementById('pantalla-inicio').style.display = 'block';
+    }
+  </script>
+</body>
+</html>

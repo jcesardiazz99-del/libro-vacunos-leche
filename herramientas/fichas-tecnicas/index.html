@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fichas Técnicas de Razas Bovinas</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Georgia, serif; background: #f5f0e8; color: #2c1a0e; min-height: 100vh; padding: 2rem; }
+    h1 { text-align: center; color: #6b3a1f; font-size: 1.8rem; margin-bottom: 0.3rem; }
+    .subtitle { text-align: center; color: #8b5e3c; margin-bottom: 2rem; font-style: italic; }
+    .buscador { display: flex; gap: 0.5rem; max-width: 600px; margin: 0 auto 2rem; }
+    .buscador input { flex: 1; padding: 0.75rem 1rem; border: 2px solid #c4a882; border-radius: 8px; font-size: 1rem; background: #fffdf8; }
+    .buscador input:focus { outline: none; border-color: #6b3a1f; }
+    .razas-rapidas { display: flex; flex-wrap: wrap; gap: 0.5rem; max-width: 600px; margin: 0 auto 2rem; justify-content: center; }
+    .btn-raza { padding: 0.4rem 0.9rem; background: #c4a882; border: none; border-radius: 20px; cursor: pointer; font-size: 0.85rem; color: #2c1a0e; transition: background 0.2s; }
+    .btn-raza:hover { background: #6b3a1f; color: white; }
+    .ficha { max-width: 700px; margin: 0 auto; background: white; border-radius: 12px; padding: 2rem; box-shadow: 0 4px 20px rgba(107,58,31,0.15); display: none; }
+    .ficha.visible { display: block; }
+    .ficha-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #f0e6d6; padding-bottom: 1rem; margin-bottom: 1.5rem; }
+    .ficha-nombre { font-size: 1.6rem; color: #6b3a1f; font-weight: bold; }
+    .ficha-origen { color: #8b5e3c; font-style: italic; }
+    .badge { background: #f0e6d6; border-radius: 20px; padding: 0.3rem 0.8rem; font-size: 0.8rem; color: #6b3a1f; }
+    .secciones { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+    .seccion { background: #faf7f3; border-radius: 8px; padding: 1rem; }
+    .seccion h3 { color: #6b3a1f; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.6rem; }
+    .seccion p, .seccion ul { font-size: 0.95rem; line-height: 1.6; color: #444; }
+    .seccion ul { padding-left: 1.2rem; }
+    .seccion-full { grid-column: 1 / -1; }
+    .dato-destacado { font-size: 1.2rem; font-weight: bold; color: #6b3a1f; }
+    .acciones { margin-top: 1.5rem; display: flex; gap: 0.75rem; justify-content: flex-end; }
+    .btn { padding: 0.6rem 1.2rem; border: none; border-radius: 8px; cursor: pointer; font-size: 0.9rem; transition: all 0.2s; }
+    .btn-copiar { background: #6b3a1f; color: white; }
+    .btn-copiar:hover { background: #4a2814; }
+    .btn-imprimir { background: #f0e6d6; color: #6b3a1f; }
+    .btn-imprimir:hover { background: #c4a882; }
+    .msg { text-align: center; padding: 3rem; color: #8b5e3c; font-style: italic; max-width: 700px; margin: 0 auto; display: none; }
+    .msg.visible { display: block; }
+    @media (max-width: 500px) { .secciones { grid-template-columns: 1fr; } .seccion-full { grid-column: 1; } }
+    @media print { body { background: white; } .acciones, .buscador, .razas-rapidas, .subtitle, h1 { display: none; } .ficha { box-shadow: none; } }
+  </style>
+</head>
+<body>
+  <h1>Fichas Técnicas de Razas Bovinas</h1>
+  <p class="subtitle">Para el libro "Producción de Leche Bovina"</p>
+
+  <div class="buscador">
+    <input type="text" id="input-raza" placeholder="Escribe el nombre de una raza (ej: Holstein, Jersey...)" oninput="buscar()" onkeydown="if(event.key==='Enter')buscar()">
+  </div>
+
+  <div class="razas-rapidas">
+    <button class="btn-raza" onclick="cargarRaza('Holstein')">Holstein</button>
+    <button class="btn-raza" onclick="cargarRaza('Jersey')">Jersey</button>
+    <button class="btn-raza" onclick="cargarRaza('Pardo Suizo')">Pardo Suizo</button>
+    <button class="btn-raza" onclick="cargarRaza('Ayrshire')">Ayrshire</button>
+    <button class="btn-raza" onclick="cargarRaza('Guernsey')">Guernsey</button>
+    <button class="btn-raza" onclick="cargarRaza('Simmental')">Simmental</button>
+    <button class="btn-raza" onclick="cargarRaza('Hereford')">Hereford</button>
+    <button class="btn-raza" onclick="cargarRaza('Angus')">Angus</button>
+    <button class="btn-raza" onclick="cargarRaza('Brahman')">Brahman</button>
+    <button class="btn-raza" onclick="cargarRaza('Charolais')">Charolais</button>
+  </div>
+
+  <div class="ficha" id="ficha"></div>
+  <div class="msg" id="msg">Escribe el nombre de una raza o selecciona una arriba.</div>
+
+  <script>
+    const razas = {
+      "Holstein": {
+        nombre: "Holstein Friesian",
+        origen: "Países Bajos / Alemania",
+        aptitud: "Leche",
+        capa: "Blanco y negro",
+        produccion: "8.000 – 12.000 litros / lactancia",
+        grasa: "3,5 – 3,7%",
+        proteina: "3,1 – 3,3%",
+        peso_hembra: "650 – 750 kg",
+        peso_macho: "900 – 1.100 kg",
+        alzada: "145 – 155 cm",
+        descripcion: "La raza de mayor producción láctea del mundo. De gran tamaño corporal, con ubre bien desarrollada e implantada. Muy sensible al calor, requiere instalaciones con ventilación adecuada.",
+        adaptacion: "Climas templados y fríos. Requiere buena alimentación y manejo.",
+        curiosidades: ["La raza más difundida en tambo a nivel mundial.", "Su origen se remonta al siglo XVII en Frisia (Países Bajos).", "Existen líneas neozelandesas más pequeñas y adaptadas al pastoreo."]
+      },
+      "Jersey": {
+        nombre: "Jersey",
+        origen: "Isla de Jersey, Canal de la Mancha (Reino Unido)",
+        aptitud: "Leche",
+        capa: "Leonada, castaña o grisácea",
+        produccion: "5.000 – 7.000 litros / lactancia",
+        grasa: "4,8 – 5,5%",
+        proteina: "3,7 – 4,0%",
+        peso_hembra: "350 – 450 kg",
+        peso_macho: "600 – 700 kg",
+        alzada: "120 – 130 cm",
+        descripcion: "Raza pequeña de alta eficiencia. Produce leche con elevado contenido en grasa y proteína, ideal para fabricación de mantequilla y quesos. Muy dócil y de gran longevidad productiva.",
+        adaptacion: "Buena adaptación al calor y al pastoreo extensivo.",
+        curiosidades: ["Tiene la leche con mayor porcentaje de grasa entre las razas lecheras principales.", "Su pequeño tamaño la hace muy eficiente en conversión alimenticia.", "Los terneros Jersey se distinguen por su gran expresión y ojos oscuros."]
+      },
+      "Pardo Suizo": {
+        nombre: "Pardo Suizo (Brown Swiss)",
+        origen: "Alpes suizos",
+        aptitud: "Doble propósito (leche y carne)",
+        capa: "Parda uniforme, del gris claro al marrón oscuro",
+        produccion: "6.000 – 9.000 litros / lactancia",
+        grasa: "3,9 – 4,1%",
+        proteina: "3,4 – 3,6%",
+        peso_hembra: "600 – 700 kg",
+        peso_macho: "800 – 1.000 kg",
+        alzada: "138 – 148 cm",
+        descripcion: "Una de las razas más antiguas del mundo. Robusta, longeva y adaptable. Su leche es muy apreciada para la industria quesera (quesos duros tipo Emmental y Gruyère).",
+        adaptacion: "Excelente en zonas de montaña, calor y trópico.",
+        curiosidades: ["Considerada una de las razas bovinas más antiguas, con más de 4.000 años de historia.", "Muy valorada en América Latina por su adaptabilidad y rusticidad.", "La variante americana (Brown Swiss) ha sido muy seleccionada para producción láctea."]
+      },
+      "Ayrshire": {
+        nombre: "Ayrshire",
+        origen: "Condado de Ayr, Escocia",
+        aptitud: "Leche",
+        capa: "Roja y blanca en manchas irregulares",
+        produccion: "5.500 – 7.500 litros / lactancia",
+        grasa: "3,9 – 4,1%",
+        proteina: "3,3 – 3,5%",
+        peso_hembra: "450 – 550 kg",
+        peso_macho: "700 – 850 kg",
+        alzada: "130 – 140 cm",
+        descripcion: "Raza de constitución fuerte y temperamento activo. Produce leche con buena proporción de grasa y proteína. Muy valorada por su longevidad y solidez de patas y pezuñas.",
+        adaptacion: "Muy adaptable, funciona bien en pastoreo intensivo.",
+        curiosidades: ["Sus cuernos naturales son largos y curvados hacia arriba (aunque se suele descornar).", "Muy popular en los países nórdicos y en zonas húmedas.", "Conocida por su longevidad productiva superior a otras razas lecheras."]
+      },
+      "Guernsey": {
+        nombre: "Guernsey",
+        origen: "Isla de Guernsey, Canal de la Mancha",
+        aptitud: "Leche",
+        capa: "Leonada y blanca, con hocico rosado",
+        produccion: "5.000 – 6.500 litros / lactancia",
+        grasa: "4,5 – 5,0%",
+        proteina: "3,5 – 3,7%",
+        peso_hembra: "450 – 550 kg",
+        peso_macho: "700 – 850 kg",
+        alzada: "130 – 138 cm",
+        descripcion: "Produce leche de color dorado característico por su alto contenido de betacarotenos. De carácter dócil y temperamento tranquilo. Muy eficiente en conversión de pasto en leche.",
+        adaptacion: "Pastoreo en climas templados.",
+        curiosidades: ["Su leche tiene un color dorado natural por el alto contenido de beta-caroteno.", "Considerada una raza de 'eficiencia áurea' por producir mucho con poco.", "Originalmente se prohibía exportar animales de la isla para proteger la pureza racial."]
+      },
+      "Simmental": {
+        nombre: "Simmental / Fleckvieh",
+        origen: "Valle del Simme, Suiza / Alemania",
+        aptitud: "Doble propósito",
+        capa: "Roja, amarilla o rubia con blanco",
+        produccion: "5.000 – 7.000 litros / lactancia",
+        grasa: "4,0 – 4,3%",
+        proteina: "3,4 – 3,6%",
+        peso_hembra: "650 – 800 kg",
+        peso_macho: "1.000 – 1.300 kg",
+        alzada: "142 – 152 cm",
+        descripcion: "Una de las razas más populares del mundo. Excelente musculatura y buena ubre. Muy valorada en Europa Central como raza de doble propósito, y en América para cruzamientos.",
+        adaptacion: "Muy adaptable, funciona en pastoreo y sistemas intensivos.",
+        curiosidades: ["Es la segunda raza bovina más numerosa del mundo.", "En Alemania se llama Fleckvieh y está muy seleccionada para producción lechera.", "Utilizada ampliamente en cruzamientos con razas cebuínas en climas cálidos."]
+      },
+      "Hereford": {
+        nombre: "Hereford",
+        origen: "Condado de Hereford, Inglaterra",
+        aptitud: "Carne",
+        capa: "Roja con cara, pecho y extremidades blancas",
+        produccion: "N/A (raza de carne)",
+        grasa: "N/A",
+        proteina: "N/A",
+        peso_hembra: "550 – 700 kg",
+        peso_macho: "850 – 1.100 kg",
+        alzada: "130 – 145 cm",
+        descripcion: "Raza de carne por excelencia. Muy rústica, de temperamento tranquilo y excelente aptitud materna. Produce carne con buena infiltración grasa (marmoleo). Ampliamente utilizada en cruzamientos.",
+        adaptacion: "Excelente rusticidad en climas templados y fríos.",
+        curiosidades: ["Existe la variedad 'Polled Hereford' (sin cuernos) muy popular.", "Fue la primera raza de carne en desarrollar un libro genealógico (herd book).", "Muy popular en Argentina, Uruguay y el sur de Brasil."]
+      },
+      "Angus": {
+        nombre: "Aberdeen Angus",
+        origen: "Noreste de Escocia (Aberdeenshire y Angus)",
+        aptitud: "Carne",
+        capa: "Negro o rojo uniforme, sin cuernos",
+        produccion: "N/A (raza de carne)",
+        grasa: "N/A",
+        proteina: "N/A",
+        peso_hembra: "500 – 650 kg",
+        peso_macho: "800 – 1.000 kg",
+        alzada: "125 – 140 cm",
+        descripcion: "Reconocida mundialmente por la calidad de su carne con excelente marmoleo. Sin cuernos naturalmente (mocho). Gran aptitud materna y facilidad de parto. Muy popular en mercados premium.",
+        adaptacion: "Climas templados y fríos. Alta rusticidad.",
+        curiosidades: ["La marca 'Certified Angus Beef' es una de las más reconocidas del mundo.", "Genéticamente son naturalmente mochos (sin cuernos).", "El Black Angus predomina, pero el Red Angus también es una variedad reconocida."]
+      },
+      "Brahman": {
+        nombre: "Brahman (Cebú americano)",
+        origen: "EE.UU. (a partir de cebúes indios: Gir, Nelore, Guzerá)",
+        aptitud: "Carne (doble propósito en cruzamientos)",
+        capa: "Gris claro, blanco o rojo",
+        produccion: "N/A (principalmente carne)",
+        grasa: "N/A",
+        proteina: "N/A",
+        peso_hembra: "500 – 700 kg",
+        peso_macho: "800 – 1.100 kg",
+        alzada: "138 – 150 cm",
+        descripcion: "Desarrollada en EE.UU. a partir de razas indias. Extremadamente resistente al calor, parásitos externos e insectos. Pilar de los cruzamientos en zonas tropicales de todo el mundo.",
+        adaptacion: "Trópico y subtrópico. Muy resistente al calor y garrapatas.",
+        curiosidades: ["Se reconoce por su joroba característica (giba) y orejas largas y caídas.", "Fundamento genético de razas sintéticas como el Brangus (Brahman × Angus).", "Muy popular en Brasil, Colombia, Venezuela, México y regiones cálidas de EE.UU."]
+      },
+      "Charolais": {
+        nombre: "Charolais",
+        origen: "Región de Charolles, Borgoña, Francia",
+        aptitud: "Carne",
+        capa: "Blanco cremoso o marfil uniforme",
+        produccion: "N/A (raza de carne)",
+        grasa: "N/A",
+        proteina: "N/A",
+        peso_hembra: "700 – 900 kg",
+        peso_macho: "1.100 – 1.400 kg",
+        alzada: "140 – 155 cm",
+        descripcion: "Una de las razas de carne más grandes de Europa. Excelente ganancia de peso y rendimiento en la canal. Muy musculosa. Utilizada en cruzamientos para mejorar la producción de carne en casi todo el mundo.",
+        adaptacion: "Climas templados. Requiere buena alimentación para expresar su potencial.",
+        curiosidades: ["Es la raza de carne más exportada de Francia.", "Su gran tamaño puede generar dificultades de parto en vacas pequeñas.", "En cruzamientos aporta excelente conformación muscular y velocidad de crecimiento."]
+      }
+    };
+
+    function buscar() {
+      const q = document.getElementById('input-raza').value.trim().toLowerCase();
+      if (!q) { ocultarFicha(); return; }
+      const clave = Object.keys(razas).find(k => k.toLowerCase().includes(q) || razas[k].nombre.toLowerCase().includes(q));
+      if (clave) cargarRaza(clave);
+      else mostrarMensaje(`No encontré "${q}" en la base de datos. Prueba con: Holstein, Jersey, Pardo Suizo, Ayrshire, Guernsey, Simmental, Hereford, Angus, Brahman o Charolais.`);
+    }
+
+    function cargarRaza(clave) {
+      const r = razas[clave];
+      if (!r) return;
+      document.getElementById('input-raza').value = clave;
+      const esLechera = r.aptitud.includes('Leche') || r.aptitud.includes('propósito');
+      const fichaEl = document.getElementById('ficha');
+      fichaEl.innerHTML = `
+        <div class="ficha-header">
+          <div>
+            <div class="ficha-nombre">${r.nombre}</div>
+            <div class="ficha-origen">${r.origen}</div>
+          </div>
+          <span class="badge">${r.aptitud}</span>
+        </div>
+        <div class="secciones">
+          <div class="seccion">
+            <h3>Capa / Color</h3>
+            <p>${r.capa}</p>
+          </div>
+          <div class="seccion">
+            <h3>Alzada promedio</h3>
+            <p class="dato-destacado">${r.alzada}</p>
+          </div>
+          <div class="seccion">
+            <h3>Peso hembra adulta</h3>
+            <p class="dato-destacado">${r.peso_hembra}</p>
+          </div>
+          <div class="seccion">
+            <h3>Peso macho adulto</h3>
+            <p class="dato-destacado">${r.peso_macho}</p>
+          </div>
+          ${esLechera && r.produccion !== 'N/A (raza de carne)' ? `
+          <div class="seccion">
+            <h3>Producción láctea</h3>
+            <p class="dato-destacado">${r.produccion}</p>
+          </div>
+          <div class="seccion">
+            <h3>Composición leche</h3>
+            <p>Grasa: <strong>${r.grasa}</strong><br>Proteína: <strong>${r.proteina}</strong></p>
+          </div>
+          ` : ''}
+          <div class="seccion seccion-full">
+            <h3>Descripción</h3>
+            <p>${r.descripcion}</p>
+          </div>
+          <div class="seccion">
+            <h3>Adaptación</h3>
+            <p>${r.adaptacion}</p>
+          </div>
+          <div class="seccion">
+            <h3>Datos curiosos</h3>
+            <ul>${r.curiosidades.map(c => `<li>${c}</li>`).join('')}</ul>
+          </div>
+        </div>
+        <div class="acciones">
+          <button class="btn btn-imprimir" onclick="window.print()">Imprimir ficha</button>
+          <button class="btn btn-copiar" onclick="copiarTexto('${clave}')">Copiar texto</button>
+        </div>
+      `;
+      fichaEl.classList.add('visible');
+      document.getElementById('msg').classList.remove('visible');
+    }
+
+    function ocultarFicha() {
+      document.getElementById('ficha').classList.remove('visible');
+      document.getElementById('msg').classList.remove('visible');
+    }
+
+    function mostrarMensaje(texto) {
+      document.getElementById('ficha').classList.remove('visible');
+      const msg = document.getElementById('msg');
+      msg.textContent = texto;
+      msg.classList.add('visible');
+    }
+
+    function copiarTexto(clave) {
+      const r = razas[clave];
+      const texto = `FICHA TÉCNICA: ${r.nombre}
+Origen: ${r.origen}
+Aptitud: ${r.aptitud}
+Capa: ${r.capa}
+Producción láctea: ${r.produccion}
+Grasa: ${r.grasa} | Proteína: ${r.proteina}
+Peso hembra: ${r.peso_hembra} | Peso macho: ${r.peso_macho}
+Alzada: ${r.alzada}
+
+${r.descripcion}
+
+Adaptación: ${r.adaptacion}
+
+Datos curiosos:
+${r.curiosidades.map((c, i) => `${i+1}. ${c}`).join('\n')}`;
+      navigator.clipboard.writeText(texto).then(() => {
+        const btn = document.querySelector('.btn-copiar');
+        btn.textContent = '¡Copiado!';
+        setTimeout(() => btn.textContent = 'Copiar texto', 2000);
+      });
+    }
+
+    document.getElementById('msg').classList.add('visible');
+    document.getElementById('msg').textContent = 'Selecciona una raza arriba o escribe el nombre en el buscador.';
+  </script>
+</body>
+</html>

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generador de Prompts para Ilustraciones</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #1a1a2e; color: #e0e0e0; min-height: 100vh; padding: 2rem; }
+    h1 { text-align: center; color: #c8a96e; font-size: 1.7rem; margin-bottom: 0.3rem; }
+    .subtitle { text-align: center; color: #8a8aaa; margin-bottom: 2rem; font-size: 0.9rem; }
+    .contenedor { max-width: 800px; margin: 0 auto; }
+    label { display: block; color: #c8a96e; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.4rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    textarea { width: 100%; padding: 0.9rem; background: #16213e; border: 2px solid #2a2a4a; border-radius: 8px; color: #e0e0e0; font-size: 0.95rem; resize: vertical; line-height: 1.6; }
+    textarea:focus { outline: none; border-color: #c8a96e; }
+    .fila { margin-bottom: 1.2rem; }
+    .estilos { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0.6rem; margin-bottom: 1.2rem; }
+    .estilo-btn { padding: 0.6rem 0.8rem; background: #16213e; border: 2px solid #2a2a4a; border-radius: 8px; color: #b0b0c8; cursor: pointer; font-size: 0.85rem; text-align: center; transition: all 0.2s; }
+    .estilo-btn:hover { border-color: #c8a96e; color: #c8a96e; }
+    .estilo-btn.activo { background: #c8a96e22; border-color: #c8a96e; color: #c8a96e; font-weight: 600; }
+    .opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.2rem; }
+    select { width: 100%; padding: 0.7rem; background: #16213e; border: 2px solid #2a2a4a; border-radius: 8px; color: #e0e0e0; font-size: 0.9rem; }
+    select:focus { outline: none; border-color: #c8a96e; }
+    .btn-generar { width: 100%; padding: 1rem; background: #c8a96e; color: #1a1a2e; font-size: 1rem; font-weight: 700; border: none; border-radius: 8px; cursor: pointer; margin-bottom: 1.5rem; transition: background 0.2s; letter-spacing: 0.03em; }
+    .btn-generar:hover { background: #e0c080; }
+    .resultados { display: flex; flex-direction: column; gap: 1rem; }
+    .prompt-card { background: #16213e; border: 1px solid #2a2a4a; border-radius: 10px; padding: 1.2rem; }
+    .prompt-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; }
+    .prompt-label { font-size: 0.8rem; color: #c8a96e; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+    .prompt-texto { font-size: 0.9rem; color: #d0d0e8; line-height: 1.7; font-family: 'Courier New', monospace; background: #0f0f1e; padding: 0.8rem; border-radius: 6px; }
+    .btn-copy { padding: 0.35rem 0.8rem; background: transparent; border: 1px solid #c8a96e44; border-radius: 6px; color: #c8a96e; cursor: pointer; font-size: 0.8rem; transition: all 0.2s; }
+    .btn-copy:hover { background: #c8a96e22; }
+    .destinos { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.6rem; }
+    .destino-tag { font-size: 0.75rem; padding: 0.2rem 0.6rem; background: #2a2a4a; border-radius: 12px; color: #8a8aaa; }
+    @media (max-width: 500px) { .opciones { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="contenedor">
+    <h1>Generador de Prompts para Ilustraciones</h1>
+    <p class="subtitle">Convierte texto de tu libro en prompts listos para DALL-E, Midjourney o Stable Diffusion</p>
+
+    <div class="fila">
+      <label>Texto o descripción del libro</label>
+      <textarea id="texto-input" rows="4" placeholder="Pega aquí el párrafo o descripción que quieres ilustrar. Ej: 'La vaca Holstein se caracteriza por su pelaje blanco y negro en manchas irregulares, con una ubre bien desarrollada y cuatro cuartos bien definidos...'"></textarea>
+    </div>
+
+    <div class="fila">
+      <label>Estilo visual</label>
+      <div class="estilos" id="estilos">
+        <div class="estilo-btn activo" data-estilo="scientific">Ilustración científica</div>
+        <div class="estilo-btn" data-estilo="didactic">Didáctico / escolar</div>
+        <div class="estilo-btn" data-estilo="watercolor">Acuarela artística</div>
+        <div class="estilo-btn" data-estilo="photo">Fotografía realista</div>
+        <div class="estilo-btn" data-estilo="infographic">Infografía</div>
+        <div class="estilo-btn" data-estilo="vintage">Grabado / vintage</div>
+      </div>
+    </div>
+
+    <div class="opciones">
+      <div>
+        <label>Perspectiva</label>
+        <select id="perspectiva">
+          <option value="lateral">Vista lateral completa</option>
+          <option value="frontal">Vista frontal</option>
+          <option value="3/4">Vista en 3/4</option>
+          <option value="detalle">Detalle / primer plano</option>
+          <option value="ambiente">Animal en su ambiente</option>
+          <option value="comparativa">Vista comparativa</option>
+        </select>
+      </div>
+      <div>
+        <label>Fondo / Contexto</label>
+        <select id="fondo">
+          <option value="white">Fondo blanco (libro técnico)</option>
+          <option value="pasture">Pradera / campo natural</option>
+          <option value="barn">Establo / instalaciones</option>
+          <option value="diagram">Fondo de diagrama</option>
+          <option value="neutral">Fondo neutro grisáceo</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn-generar" onclick="generar()">Generar prompts</button>
+
+    <div class="resultados" id="resultados"></div>
+  </div>
+
+  <script>
+    const estiloConfigs = {
+      scientific: {
+        nombre: "Ilustración científica",
+        en: "highly detailed scientific illustration, naturalist drawing style, precise anatomical detail, clean linework, professional zoological illustration",
+        negativo: "cartoon, anime, abstract, blurry",
+        destinos: ["DALL-E 3", "Stable Diffusion", "Midjourney"]
+      },
+      didactic: {
+        nombre: "Didáctico / escolar",
+        en: "educational illustration, clear and simple style, bright colors, suitable for textbook, labeled diagram style, clean and readable",
+        negativo: "complex, dark, photorealistic, abstract",
+        destinos: ["DALL-E 3", "Canva AI", "Adobe Firefly"]
+      },
+      watercolor: {
+        nombre: "Acuarela artística",
+        en: "beautiful watercolor painting, soft brushstrokes, warm colors, artistic illustration, natural lighting, loose and expressive style",
+        negativo: "digital, sharp edges, harsh lighting",
+        destinos: ["Midjourney", "Adobe Firefly", "DALL-E 3"]
+      },
+      photo: {
+        nombre: "Fotografía realista",
+        en: "professional photography, 8K resolution, natural lighting, photorealistic, shot with 85mm lens, high detail",
+        negativo: "illustration, drawing, cartoon, painting",
+        destinos: ["Midjourney", "Stable Diffusion XL"]
+      },
+      infographic: {
+        nombre: "Infografía",
+        en: "clean infographic design, flat design style, modern vector illustration, labeled with arrows, professional layout, minimal color palette",
+        negativo: "realistic, photo, complex background",
+        destinos: ["DALL-E 3", "Canva AI"]
+      },
+      vintage: {
+        nombre: "Grabado / vintage",
+        en: "vintage engraving style, 19th century naturalist illustration, black and white etching, crosshatching technique, old zoological book style",
+        negativo: "color, modern, digital, photo",
+        destinos: ["Midjourney", "Stable Diffusion"]
+      }
+    };
+
+    const perspectivas = {
+      lateral: "full lateral view, complete body profile",
+      frontal: "frontal view, face and chest visible",
+      "3/4": "three-quarter view, dynamic angle",
+      detalle: "close-up detail, macro view",
+      ambiente: "animal in natural environment, environmental portrait",
+      comparativa: "side-by-side comparison, multiple specimens"
+    };
+
+    const fondos = {
+      white: "pure white background, clean studio setting",
+      pasture: "lush green pasture background, natural meadow",
+      barn: "farm barn interior, agricultural setting",
+      diagram: "light gray diagram background, technical illustration setting",
+      neutral: "neutral gray gradient background, studio"
+    };
+
+    let estiloActivo = "scientific";
+
+    document.querySelectorAll('.estilo-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.estilo-btn').forEach(b => b.classList.remove('activo'));
+        btn.classList.add('activo');
+        estiloActivo = btn.dataset.estilo;
+      });
+    });
+
+    function extractKeywords(texto) {
+      const razas = ['Holstein', 'Jersey', 'Pardo Suizo', 'Brown Swiss', 'Ayrshire', 'Guernsey', 'Simmental', 'Hereford', 'Angus', 'Brahman', 'Charolais'];
+      const partes = ['ubre', 'pezón', 'glándula mamaria', 'cuarto', 'pezuña', 'asta', 'joroba', 'morro'];
+      const contextos = ['tambo', 'pastoreo', 'establo', 'ordeño', 'pradera'];
+
+      let raza = razas.find(r => texto.toLowerCase().includes(r.toLowerCase())) || 'dairy cow';
+      let parteEncontrada = partes.find(p => texto.toLowerCase().includes(p)) || '';
+      let contextoEncontrado = contextos.find(c => texto.toLowerCase().includes(c)) || '';
+
+      return { raza, parteEncontrada, contextoEncontrado };
+    }
+
+    function generar() {
+      const texto = document.getElementById('texto-input').value.trim();
+      if (!texto) { alert('Por favor ingresa texto del libro para generar los prompts.'); return; }
+
+      const estilo = estiloConfigs[estiloActivo];
+      const perspectiva = perspectivas[document.getElementById('perspectiva').value];
+      const fondo = fondos[document.getElementById('fondo').value];
+      const { raza, parteEncontrada, contextoEncontrado } = extractKeywords(texto);
+
+      const sujetoBase = parteEncontrada
+        ? `detailed anatomical illustration of ${parteEncontrada} of a ${raza} cow`
+        : `${raza} ${contextoEncontrado ? contextoEncontrado + ' scene with ' : ''}cow`;
+
+      const prompts = [
+        {
+          titulo: "Prompt principal",
+          texto: `${sujetoBase}, ${perspectiva}, ${fondo}, ${estilo.en}, masterwork quality`,
+          negativo: estilo.negativo
+        },
+        {
+          titulo: "Versión para libro técnico",
+          texto: `Professional ${raza} bovine illustration for veterinary textbook, ${perspectiva}, ${fondo}, scientific accuracy, clear anatomical proportions, ${estilo.en}`,
+          negativo: `${estilo.negativo}, low quality, amateur`
+        },
+        {
+          titulo: "Versión con detalle extra",
+          texto: `Ultra-detailed ${sujetoBase}, showing breed characteristics: coat pattern, body conformation, ${perspectiva}, ${fondo}, ${estilo.en}, 8K resolution, sharp focus`,
+          negativo: `${estilo.negativo}, blurry, out of focus`
+        }
+      ];
+
+      const html = prompts.map((p, i) => `
+        <div class="prompt-card">
+          <div class="prompt-card-header">
+            <span class="prompt-label">${p.titulo}</span>
+            <button class="btn-copy" onclick="copiar(this, '${encodeURIComponent(p.texto)}')">Copiar</button>
+          </div>
+          <div class="prompt-texto">${p.texto}</div>
+          ${p.negativo ? `<div style="margin-top:0.6rem;font-size:0.8rem;color:#666;">⊘ Negativo: <em>${p.negativo}</em></div>` : ''}
+          <div class="destinos">${estilo.destinos.map(d => `<span class="destino-tag">${d}</span>`).join('')}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('resultados').innerHTML = html;
+    }
+
+    function copiar(btn, encodedTexto) {
+      navigator.clipboard.writeText(decodeURIComponent(encodedTexto)).then(() => {
+        btn.textContent = '¡Copiado!';
+        setTimeout(() => btn.textContent = 'Copiar', 2000);
+      });
+    }
+  </script>
+</body>
+</html>
